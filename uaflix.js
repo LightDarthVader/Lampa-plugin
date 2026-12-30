@@ -580,27 +580,21 @@
     }
 
     function addButton(e) {
+        if (!e || e.type !== 'complite' || !e.object || !e.object.activity) return;
+
         try {
-            if (!e || e.type !== 'complite') return;
+            var render = e.object.activity.render();
+            var movie = (e.data && e.data.movie) ? e.data.movie : null;
+            if (!movie) return;
 
-            var movie = (e.data && (e.data.movie || e.data)) || {};
-            var render = e.object && e.object.activity ? e.object.activity.render() : null;
-            if (!render) return;
+            if (render.find('.view--' + PLUGIN_ID).length) return;
 
-            var container = render.find('.full-start-new__buttons, .full-start__buttons').eq(0);
-            if (!container.length) return;
+            var btn = $('<div class="full-start__button selector view--' + PLUGIN_ID + '" style="margin-top: 10px;">' +
+                '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>' +
+                '<span>' + PLUGIN_NAME + '</span>' +
+            '</div>');
 
-            // Не дублюємо кнопку
-            if (container.find('.view--' + PLUGIN_ID).length) return;
-
-            var btn = $('<div class="full-start__button selector view--' + PLUGIN_ID + '">\
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">\
-                    <path d="M8 5v14l11-7z"/>\
-                </svg>\
-                <span>' + PLUGIN_NAME + '</span>\
-            </div>');
-
-            btn.on('hover:enter', function () {
+            btn.on('hover:enter click', function () {
                 try {
                     searchMovie(movie);
                 } catch (err) {
@@ -608,12 +602,18 @@
                 }
             });
 
-            // Додаємо після стандартних кнопок відтворення, якщо вони є
-            var after = container.find('.view--torrent, .view--trailer');
+            var container = render.find('.full-start-new__buttons, .full-start__buttons, .full-start-new__actions, .full-start__actions').first();
+            var after = container.find('.view--torrent, .view--trailer').first();
+
             if (after.length) {
-                after.last().after(btn);
-            } else {
+                after.after(btn);
+            } else if (container.length) {
                 container.append(btn);
+            } else {
+                var reactions = render.find('.full-start-new__reactions, .full-start__reactions, .full-start-new__head').first();
+                if (reactions.length) {
+                    reactions.after(btn);
+                }
             }
         } catch (e2) {
             logError('Додавання кнопки', e2);

@@ -580,16 +580,19 @@
     }
 
     function addButton(e) {
-        if (!e || e.type !== 'complite' || !e.object || !e.object.activity) return;
+        if (!e || !e.object || !e.object.activity) return;
+        if (e.type && e.type !== 'complite' && e.type !== 'build') return;
 
         try {
             var render = e.object.activity.render();
-            var movie = (e.data && e.data.movie) ? e.data.movie : null;
+            if (!render || !render.length) return;
+
+            var movie = (e.data && e.data.movie) ? e.data.movie : (e.object.card || null);
             if (!movie) return;
 
             if (render.find('.view--' + PLUGIN_ID).length) return;
 
-            var btn = $('<div class="full-start__button selector view--' + PLUGIN_ID + '" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; margin: 12px 0; background: rgba(255,255,255,0.15); border-radius: 10px; font-weight: bold;">' +
+            var btn = $('<div class="full-start__button selector view--' + PLUGIN_ID + '" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; margin: 12px 15px; background: rgba(255,255,255,0.18); border-radius: 10px; font-weight: bold; color: #fff; cursor: pointer;">' +
                 '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>' +
                 '<span>' + PLUGIN_NAME + '</span>' +
             '</div>');
@@ -602,23 +605,50 @@
                 }
             });
 
-            // 1. Якщо є видимий ряд кнопок — додаємо туди
-            var container = render.find('.full-start-new__buttons:visible, .full-start__buttons:visible').first();
+            // 1. Якщо є видимий блок кнопок — вставляємо туди
+            var container = render.find('.full-start-new__buttons, .full-start__buttons').filter(':visible').first();
             if (container.length) {
                 container.append(btn);
                 return;
             }
 
-            // 2. Для мобільної версії Lampa: вставляємо прямо під назвою/тегами або над блоком "Подробно"
-            var anchor = render.find('.full-start-new__title, .full-start__title, .full-descr__text, .full-start-new__details').first();
-            if (anchor.length) {
-                anchor.after(btn);
+            // 2. Вставляємо перед описом "Подробно" або в тіло прокрутки картки
+            var descr = render.find('.full-descr, .full-start-new__title, .full-start__title').first();
+            if (descr.length) {
+                descr.before(btn);
             } else {
                 render.find('.scroll__body').first().prepend(btn);
             }
         } catch (e2) {
             logError('Додавання кнопки', e2);
         }
+    }
+
+    function startPlugin() {
+        try {
+            if (window['plugin_' + PLUGIN_ID + '_ready']) return;
+            window['plugin_' + PLUGIN_ID + '_ready'] = true;
+
+            Lampa.Listener.follow('full', function (e) {
+                addButton(e);
+            });
+
+            // Тестове повідомлення, щоб ви бачили, що свіжа версія плагіна завантажилася
+            if (Lampa.Noty) Lampa.Noty.show(PLUGIN_NAME + ' активовано!');
+        } catch (e) {
+            logError('Ініціалізація плагіна', e);
+        }
+    }
+
+    if (window.appready) {
+        startPlugin();
+    } else {
+        Lampa.Listener.follow('app', function (e) {
+            if (e.type === 'ready') startPlugin();
+        });
+    }
+
+})();
     }
     function startPlugin() {
         try {

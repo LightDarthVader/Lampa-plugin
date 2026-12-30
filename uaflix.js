@@ -589,8 +589,8 @@
 
             if (render.find('.view--' + PLUGIN_ID).length) return;
 
-            var btn = $('<div class="full-start__button selector view--' + PLUGIN_ID + '" style="margin-top: 10px;">' +
-                '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>' +
+            var btn = $('<div class="full-start__button selector view--' + PLUGIN_ID + '" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; margin: 12px 0; background: rgba(255,255,255,0.15); border-radius: 10px; font-weight: bold;">' +
+                '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>' +
                 '<span>' + PLUGIN_NAME + '</span>' +
             '</div>');
 
@@ -602,24 +602,24 @@
                 }
             });
 
-            var container = render.find('.full-start-new__buttons, .full-start__buttons, .full-start-new__actions, .full-start__actions').first();
-            var after = container.find('.view--torrent, .view--trailer').first();
-
-            if (after.length) {
-                after.after(btn);
-            } else if (container.length) {
+            // 1. Якщо є видимий ряд кнопок — додаємо туди
+            var container = render.find('.full-start-new__buttons:visible, .full-start__buttons:visible').first();
+            if (container.length) {
                 container.append(btn);
+                return;
+            }
+
+            // 2. Для мобільної версії Lampa: вставляємо прямо під назвою/тегами або над блоком "Подробно"
+            var anchor = render.find('.full-start-new__title, .full-start__title, .full-descr__text, .full-start-new__details').first();
+            if (anchor.length) {
+                anchor.after(btn);
             } else {
-                var reactions = render.find('.full-start-new__reactions, .full-start__reactions, .full-start-new__head').first();
-                if (reactions.length) {
-                    reactions.after(btn);
-                }
+                render.find('.scroll__body').first().prepend(btn);
             }
         } catch (e2) {
             logError('Додавання кнопки', e2);
         }
     }
-
     function startPlugin() {
         try {
             if (window['plugin_' + PLUGIN_ID + '_ready']) return;
